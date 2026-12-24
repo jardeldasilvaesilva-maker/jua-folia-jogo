@@ -1,0 +1,16 @@
+{
+  "name": "Juá Folia — Mundo Aberto",
+  "short_name": "Juá Folia",
+  "description": "Dirija o trio elétrico do Bloco Juá Folia pelas ruas de Codó, cumpra desafios e desbloqueie o barco.",
+  "lang": "pt-BR",
+  "start_url": "../index.html",
+  "scope": "../",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b6e2f",
+  "theme_color": "#0b6e2f",
+  "icons": [
+    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
