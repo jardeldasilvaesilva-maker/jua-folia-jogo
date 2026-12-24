@@ -1,0 +1,16 @@
+Créditos e licenças — Juá Folia Mundo Aberto v6
+
+Modelos 3D (CC0 1.0 Universal, uso livre inclusive comercial):
+- Personagem animado, carros, lancha, barco, navio e árvores: Kenney (kenney.nl)
+  pacotes Mini Characters, Car Kit, Watercraft Kit e Nature Kit — CC0.
+- Moto, bicicleta, helicóptero, aviões e jet ski: 3DAssets.dev — CC0 1.0.
+  Páginas: 3dassets.dev (Parked Motorcycle; Rescue Helicopter;
+  High-wing propeller plane; Twin-prop commuter; Recreational Jet Ski;
+  Track Bicycle Upright).
+
+Texturas PBR e céu (CC0 1.0 Universal):
+- Poly Haven (polyhaven.com): asphalt_02, concrete_floor_02,
+  white_plaster_02, leafy_grass, kloppenheim_06_puresky.
+
+Fachadas da rua: fotos do próprio Jardel da Silva e Silva.
+Licença CC0: https://creativecommons.org/publicdomain/zero/1.0/
