@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Juá Folia — Mundo Aberto</title>
+<meta name="description" content="Dirija o trio elétrico do Bloco Juá Folia pelas ruas de Codó, cumpra desafios e desbloqueie o barco. Na Porta do Juá!">
+<meta name="theme-color" content="#0b6e2f">
+<link rel="manifest" href="assets/manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;display:block}
+.hud{position:fixed;z-index:5;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+#title{top:calc(env(safe-area-inset-top) + 8px);left:0;right:0;text-align:center;pointer-events:none}
+#title b{font-size:clamp(20px,5vw,34px);letter-spacing:.5px;color:#ffe600;-webkit-text-stroke:1px #7a4d00}
+#title span{display:block;font-size:clamp(11px,2.6vw,14px);font-weight:700}
+#challenge{top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);background:rgba(90,0,60,.78);border:2px solid #ffe600;border-radius:14px;padding:7px 14px;text-align:center;max-width:92vw;pointer-events:none}
+#challenge b{font-size:clamp(13px,3.4vw,17px)}
+#challenge span{display:block;font-size:12px;opacity:.95}
+#timer{color:#ffe600;font-weight:900}
+#map{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 118px);width:118px;height:118px;z-index:5;border:3px solid rgba(255,255,255,.9);border-radius:14px;background:#7ec850;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#speed{right:12px;top:calc(env(safe-area-inset-top) + 64px);background:rgba(0,0,0,.45);border-radius:12px;padding:6px 10px;font-weight:900;text-align:center}
+#speed small{display:block;font-size:10px;font-weight:700}
+#msg{left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(0,0,0,.72);border:3px solid #ffe600;border-radius:18px;padding:16px 20px;text-align:center;font-size:clamp(17px,4.5vw,26px);font-weight:900;display:none;max-width:90vw;pointer-events:none}
+.btn{position:fixed;z-index:6;width:72px;height:72px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:rgba(11,110,47,.72);color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 16px rgba(0,0,0,.35);touch-action:none}
+.btn.on{background:rgba(255,193,7,.9);color:#5b3000}
+#left{left:14px;bottom:calc(env(safe-area-inset-bottom) + 22px)}
+#right{left:100px;bottom:calc(env(safe-area-inset-bottom) + 22px)}
+#gas{right:14px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:rgba(214,40,40,.78);width:84px;height:84px;font-size:15px}
+#brake{right:112px;bottom:calc(env(safe-area-inset-bottom) + 22px);background:rgba(30,30,30,.72);font-size:14px}
+#swap{right:14px;bottom:calc(env(safe-area-inset-bottom) + 196px);width:auto;height:48px;border-radius:24px;padding:0 16px;font-size:14px;display:none;background:rgba(0,90,180,.85)}
+#start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,rgba(11,110,47,.92),rgba(214,40,40,.88) 55%,rgba(255,170,0,.92));color:#fff;text-align:center;padding:22px}
+#start h1{margin:0;font-size:clamp(34px,9vw,64px);color:#ffe600;text-shadow:0 4px 0 #7a2d00,0 8px 22px rgba(0,0,0,.4);line-height:1.02}
+#start p{margin:0;font-size:clamp(15px,4vw,20px);font-weight:700;max-width:520px;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+#play{font-size:clamp(20px,5.5vw,28px);font-weight:900;border:0;border-radius:999px;padding:16px 44px;background:#ffe600;color:#6b2d00;box-shadow:0 8px 0 #b25f00,0 14px 28px rgba(0,0,0,.35);cursor:pointer}
+#play:active{transform:translateY(4px);box-shadow:0 4px 0 #b25f00}
+#credit{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 4px);z-index:4;font-size:10px;color:rgba(255,255,255,.85);text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
+@media (min-width:760px){#map{bottom:14px;width:150px;height:150px}.btn{opacity:.92}}
+</style>
+</head>
+<body>
+<!-- juafolia-jogo-1 -->
+<canvas id="c"></canvas>
+<div class="hud" id="title"><b>🎭 Juá Folia — Mundo Aberto</b><span>Na Porta do Juá! · Codó/MA</span></div>
+<div class="hud" id="challenge"><b id="chTitle">Desafio</b><span><span id="chText"></span> · <span id="timer"></span></span></div>
+<div class="hud" id="speed">0<small>km/h</small></div>
+<canvas id="map" width="236" height="236"></canvas>
+<div class="hud" id="msg"></div>
+<button class="btn" id="left" aria-label="Virar à esquerda">◀</button>
+<button class="btn" id="right" aria-label="Virar à direita">▶</button>
+<button class="btn" id="brake" aria-label="Frear e ré">FREIO</button>
+<button class="btn" id="gas" aria-label="Acelerar">ACELERA</button>
+<button class="btn" id="swap">🚤 Barco</button>
+<div id="credit">Criado por Jardel da Silva e Silva</div>
+<div id="start">
+  <h1>🎭 Juá Folia<br>Mundo Aberto</h1>
+  <p>Dirija o trio elétrico pelas ruas de Codó, cumpra os desafios no tempo e desbloqueie o barco no rio. Na Porta do Juá!</p>
+  <button id="play">▶ JOGAR</button>
+  <p style="font-size:13px;opacity:.95">Celular: botões na tela · Computador: setas ou WASD</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+var canvas=document.getElementById('c');
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
+scene.fog=new THREE.Fog(0x87ceeb,120,340);
+var camera=new THREE.PerspectiveCamera(62,1,0.1,600);
+scene.add(new THREE.HemisphereLight(0xffffff,0x4a7c3a,1.05));
+var sun=new THREE.DirectionalLight(0xffffff,1.15);sun.position.set(60,100,40);scene.add(sun);
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+var WORLD=210,RIVER_X=150;
+function mat(c){return new THREE.MeshLambertMaterial({color:c});}
+function box(w,h,d,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);(parent||scene).add(m);return m;}
+
+// chão e rio
+var ground=new THREE.Mesh(new THREE.PlaneGeometry(560,560),mat(0x69b84a));
+ground.rotation.x=-Math.PI/2;ground.position.y=-0.05;scene.add(ground);
+var river=new THREE.Mesh(new THREE.PlaneGeometry(120,560),new THREE.MeshLambertMaterial({color:0x1e90d6,transparent:true,opacity:.92}));
+river.rotation.x=-Math.PI/2;river.position.set(RIVER_X+58,0.02,0);scene.add(river);
+box(6,1.2,440,0xe8d29a,RIVER_X-2,0.4,0); // margem/areia
+
+// ruas em grade
+var roadMat=mat(0x33383f),lineMat=mat(0xffffff);
+for(var r=-160;r<=120;r+=40){
+  var rv=new THREE.Mesh(new THREE.PlaneGeometry(11,360),roadMat);rv.rotation.x=-Math.PI/2;rv.position.set(r,0.01,0);scene.add(rv);
+  var rh=new THREE.Mesh(new THREE.PlaneGeometry(320,11),roadMat);rh.rotation.x=-Math.PI/2;rh.position.set(-20,0.012,r);scene.add(rh);
+  for(var d=-170;d<180;d+=10){
+    var l1=new THREE.Mesh(new THREE.PlaneGeometry(.45,4),lineMat);l1.rotation.x=-Math.PI/2;l1.position.set(r,0.03,d);scene.add(l1);
+    if(d<140){var l2=new THREE.Mesh(new THREE.PlaneGeometry(4,.45),lineMat);l2.rotation.x=-Math.PI/2;l2.position.set(d,0.03,r);scene.add(l2);}
+  }
+}
+// faixa de pedestre perto do centro
+for(var f=0;f<6;f++){var fp=new THREE.Mesh(new THREE.PlaneGeometry(1.4,8),lineMat);fp.rotation.x=-Math.PI/2;fp.position.set(-4+f*1.9,0.035,8);scene.add(fp);}
+
+function signTexture(text,bg,fg){
+  var cv=document.createElement('canvas');cv.width=512;cv.height=128;var g=cv.getContext('2d');
+  g.fillStyle=bg;g.fillRect(0,0,512,128);g.fillStyle=fg;g.font='900 58px system-ui,sans-serif';
+  g.textAlign='center';g.textBaseline='middle';
+  var t=text;while(g.measureText(t).width>480&&t.length>3)t=t.slice(0,-1);
+  g.fillText(t,256,68);
+  var tx=new THREE.CanvasTexture(cv);return tx;
+}
+var colliders=[];
+var shops=[
+ ['MERCADO','#ffc400','#3a2a00',-52,-52],['FARMÁCIA','#0b8a4b','#fff',-28,-52],
+ ['PADARIA','#ff7a1a','#fff',12,-52],['LIVROS','#7b2d8b','#fff',52,-52],
+ ['CASA DA UMBANDA DO JUÁ','#111','#ffd700',-52,28],['SUPER LAR','#d62828','#fff',12,28],
+ ['LANCHONETE','#0e7cc4','#fff',52,28],['MERCADO','#ffc400','#3a2a00',-92,68],
+ ['FARMÁCIA','#0b8a4b','#fff',92,-92],['PADARIA','#ff7a1a','#fff',-92,-132],
+ ['HOTEL','#2456a6','#fff',92,68],['ESCOLA','#0b6e2f','#fff',-132,108]
+];
+var wallColors=[0xf2e3c6,0xdfe9f5,0xf7d9d9,0xd9f0dc,0xfff3b0,0xe6ddf5];
+shops.forEach(function(s,i){
+  var h=13+(i%4)*4,w=20,d=16;
+  box(w,h,d,wallColors[i%wallColors.length],s[3],h/2,s[4]);
+  box(w+1,1.2,d+1,0x8a4b2a,s[3],h+.6,s[4]);
+  var sign=new THREE.Mesh(new THREE.PlaneGeometry(w*.96,3.4),new THREE.MeshBasicMaterial({map:signTexture(s[0],s[1],s[2])}));
+  sign.position.set(s[3],h-2.4,s[4]+d/2+.06);scene.add(sign);
+  for(var j=-1;j<=1;j++)box(3.4,4.4,.2,0x274b63,s[3]+j*6,2.6,s[4]+d/2+.05);
+  colliders.push({x:s[3],z:s[4],hw:w/2+1.6,hd:d/2+1.6});
+});
+// prédios de fundo
+for(var b=0;b<26;b++){
+  var bx=-180+((b*53)%300),bz=-180+((b*97)%360);
+  if(Math.abs(bx%40)<9||Math.abs(bz%40)<9)continue;
+  var bh=16+((b*7)%26);
+  box(15,bh,15,wallColors[b%wallColors.length],bx,bh/2,bz);
+  colliders.push({x:bx,z:bz,hw:9.1,hd:9.1});
+}
+// Porta do Juá (casa destino)
+var porta={x:-92,z:-92};
+box(18,8,14,0xffe9a8,porta.x,4,porta.z);box(19,1.4,15,0xb23a2e,porta.x,8.6,porta.z);
+var ps=new THREE.Mesh(new THREE.PlaneGeometry(17,3.6),new THREE.MeshBasicMaterial({map:signTexture('NA PORTA DO JUÁ!','#0b6e2f','#ffe600')}));
+ps.position.set(porta.x,6.4,porta.z+7.1);scene.add(ps);
+box(4,5.4,.3,0x5b3000,porta.x,2.7,porta.z+7.05);
+colliders.push({x:porta.x,z:porta.z,hw:10.6,hd:8.6});
+var ring=new THREE.Mesh(new THREE.RingGeometry(5,6.4,40),new THREE.MeshBasicMaterial({color:0xffe600,side:THREE.DoubleSide}));
+ring.rotation.x=-Math.PI/2;ring.position.set(porta.x,0.08,porta.z+16);scene.add(ring);
+var beam=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,46,12,1,true),new THREE.MeshBasicMaterial({color:0xffe600,transparent:true,opacity:.4,side:THREE.DoubleSide}));
+beam.position.set(porta.x,23,porta.z+16);scene.add(beam);
+
+// palmeiras
+function palm(x,z){
+  var g=new THREE.Group();g.position.set(x,0,z);
+  var trunk=new THREE.Mesh(new THREE.CylinderGeometry(.32,.48,7,7),mat(0x8a6a45));trunk.position.y=3.5;trunk.rotation.z=.08;g.add(trunk);
+  for(var i=0;i<7;i++){var leaf=new THREE.Mesh(new THREE.ConeGeometry(1.15,5.4,5),mat(0x1e9e4a));
+    leaf.position.set(Math.cos(i)*1.7,7.4,Math.sin(i)*1.7);leaf.rotation.z=Math.cos(i)*1.15;leaf.rotation.x=-Math.sin(i)*1.15;g.add(leaf);}
+  scene.add(g);
+}
+for(var p=0;p<34;p++){var px=-175+((p*61)%315),pz=-175+((p*83)%350);if(Math.abs(px%40)>8&&Math.abs(pz%40)>8)palm(px,pz);}
+for(var p2=0;p2<10;p2++)palm(RIVER_X-9,-160+p2*36);
+
+// bandeirinhas atravessando ruas
+var flagColors=[0x0b9e4a,0xd62828,0xffc400,0x0e7cc4,0xff5da2];
+function flags(x,z,rot){
+  var g=new THREE.Group();g.position.set(x,8.6,z);g.rotation.y=rot;
+  for(var i=0;i<11;i++){
+    var shape=new THREE.Shape();shape.moveTo(-.8,0);shape.lineTo(.8,0);shape.lineTo(0,-1.5);shape.closePath();
+    var m=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:flagColors[i%5],side:THREE.DoubleSide}));
+    m.position.set(-9+i*1.8,-Math.sin(i/10*Math.PI)*.9,0);g.add(m);
+  }
+  scene.add(g);
+}
+[-120,-80,-40,0,40,80].forEach(function(v){flags(v,-60,0);flags(-60,v,Math.PI/2);flags(v,60,0);});
+
+// abadás coletáveis
+var abadas=[];
+[[-120,20],[40,-120],[100,20],[-40,120],[80,120]].forEach(function(a){
+  var g=new THREE.Group();g.position.set(a[0],1.6,a[1]);
+  var shirt=box(2.2,2.6,.35,0xffe600,0,0,0,g);
+  box(2.3,.7,.4,0xd62828,0,.75,0,g);box(2.3,.7,.4,0x0b9e4a,0,-.75,0,g);
+  scene.add(g);abadas.push({g:g,x:a[0],z:a[1],got:false});
+});
+
+// veículos
+function wheel(parent,x,z,r){var w=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.55,16),mat(0x1a1a1a));
+  w.rotation.z=Math.PI/2;w.position.set(x,r,z);parent.add(w);
+  var hub=new THREE.Mesh(new THREE.CylinderGeometry(r*.45,r*.45,.6,12),mat(0xf2f2f2));
+  hub.rotation.z=Math.PI/2;hub.position.copy(w.position);parent.add(hub);return w;}
+function makeTrio(){
+  var g=new THREE.Group();
+  box(3.4,1.5,9.5,0xd62828,0,1.35,0,g);              // carroceria
+  box(3.2,2.6,6.4,0x0b6e2f,0,3.4,-.8,g);             // palco/caixa de som
+  box(3.3,.5,6.6,0xffc400,0,4.95,-.8,g);
+  box(3.0,1.7,2.2,0x274b63,0,2.5,3.7,g);             // cabine
+  var banner=new THREE.Mesh(new THREE.PlaneGeometry(3.1,1.5),new THREE.MeshBasicMaterial({map:signTexture('JUÁ FOLIA','#d62828','#ffe600')}));
+  banner.position.set(0,3.6,-4.06);banner.rotation.y=Math.PI;g.add(banner);
+  [-1.2,0,1.2].forEach(function(x){var sp=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.3,18),mat(0x222222));
+    sp.rotation.x=Math.PI/2;sp.position.set(x,3.4,-4.05);g.add(sp);});
+  for(var i=0;i<8;i++)box(.34,.34,.34,flagColors[i%5],-1.55+i*.45,5.45,-3.6,g);
+  wheel(g,-1.7,3.1,.85);wheel(g,1.7,3.1,.85);wheel(g,-1.7,-3.1,.85);wheel(g,1.7,-3.1,.85);
+  return g;
+}
+function makeBoat(){
+  var g=new THREE.Group();
+  box(3.6,1.3,9,0xffffff,0,.8,0,g);
+  var bow=new THREE.Mesh(new THREE.ConeGeometry(1.8,3.4,4),mat(0xd62828));
+  bow.rotation.x=Math.PI/2;bow.rotation.y=Math.PI/4;bow.position.set(0,.8,6);bow.scale.y=1;g.add(bow);
+  box(3.0,1.8,3.4,0x0e7cc4,0,2.2,-.4,g);box(3.3,.4,3.8,0xffc400,0,3.3,-.4,g);
+  var bn=new THREE.Mesh(new THREE.PlaneGeometry(2.9,1.1),new THREE.MeshBasicMaterial({map:signTexture('JUÁ FOLIA','#0b6e2f','#ffe600')}));
+  bn.position.set(0,2.2,-2.16);bn.rotation.y=Math.PI;g.add(bn);
+  return g;
+}
+var trio=makeTrio();scene.add(trio);
+var boat=makeBoat();boat.position.set(RIVER_X+26,0,40);boat.rotation.y=Math.PI;scene.add(boat);
+
+var player={obj:trio,x:0,z:20,angle:Math.PI,speed:0,boat:false,unlocked:false};
+var keys={};
+addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;if(e.key.indexOf('Arrow')===0)e.preventDefault();});
+addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
+function bind(id,name){var el=document.getElementById(id);
+  function on(e){e.preventDefault();keys[name]=true;el.classList.add('on');}
+  function off(e){e.preventDefault();keys[name]=false;el.classList.remove('on');}
+  el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
+  el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);}
+bind('left','left');bind('right','right');bind('gas','gas');bind('brake','brake');
+
+var msgEl=document.getElementById('msg'),msgT=0;
+function showMsg(t,secs){msgEl.textContent=t;msgEl.style.display='block';msgT=secs||3;}
+
+var challenges=[
+ {title:'Desafio 1/3 · Chegue na Porta do Juá!',text:'Siga a luz amarela no minimapa',time:100,target:function(){return{x:porta.x,z:porta.z+16};},
+  done:function(){return dist(player.x,player.z,porta.x,porta.z+16)<8;}},
+ {title:'Desafio 2/3 · Colete 5 abadás!',text:'Pegue as camisas amarelas espalhadas',time:150,target:null,
+  done:function(){return abadas.every(function(a){return a.got;});}},
+ {title:'Desafio 3/3 · Entregue o frito!',text:'Leve o frito do Mercado até a Porta do Juá',time:120,target:function(){return{x:porta.x,z:porta.z+16};},
+  done:function(){return dist(player.x,player.z,porta.x,porta.z+16)<8;}}
+];
+var chIdx=0,chLeft=challenges[0].time,playing=false,finished=false;
+function dist(x1,z1,x2,z2){return Math.hypot(x1-x2,z1-z2);}
+function setChallenge(){
+  if(chIdx>=challenges.length){document.getElementById('chTitle').textContent='🏆 Você venceu! Mundo aberto livre';
+    document.getElementById('chText').textContent='Dirija o trio ou o barco à vontade';
+    document.getElementById('timer').textContent='';return;}
+  document.getElementById('chTitle').textContent=challenges[chIdx].title;
+  document.getElementById('chText').textContent=challenges[chIdx].text;
+  chLeft=challenges[chIdx].time;
+}
+setChallenge();
+function completeChallenge(){
+  chIdx++;
+  if(chIdx===1)showMsg('🎉 Chegou na Porta do Juá! Agora colete os abadás!',3.5);
+  else if(chIdx===2)showMsg('👕 Abadás coletados! Entregue o frito!',3.5);
+  else if(chIdx>=3&&!player.unlocked){
+    player.unlocked=true;finished=true;
+    document.getElementById('swap').style.display='flex';
+    showMsg('🚤 DESBLOQUEADO: BARCO! Toque em Barco e navegue no rio!',5);
+  }
+  setChallenge();
+}
+document.getElementById('swap').addEventListener('click',function(){
+  if(!player.unlocked)return;
+  if(!player.boat){player.boat=true;player.obj=boat;player.x=boat.position.x;player.z=boat.position.z;
+    player.angle=boat.rotation.y;player.speed=0;this.textContent='🎭 Trio elétrico';
+    showMsg('🚤 Você está no barco! Acelera no rio!',3);}
+  else{player.boat=false;player.obj=trio;player.x=120;player.z=20;player.angle=Math.PI;player.speed=0;
+    trio.position.set(player.x,0,player.z);this.textContent='🚤 Barco';
+    showMsg('🎭 De volta ao trio elétrico!',3);}
+});
+document.getElementById('play').addEventListener('click',function(){
+  document.getElementById('start').style.display='none';playing=true;
+  showMsg('🎭 Na Porta do Juá! Siga a luz amarela!',3);
+});
+
+// minimapa
+var map=document.getElementById('map').getContext('2d');
+function drawMap(){
+  var S=236;map.fillStyle='#7ec850';map.fillRect(0,0,S,S);
+  function mx(x){return (x+200)/440*S;} function mz(z){return (z+200)/440*S;}
+  map.fillStyle='#1e90d6';map.fillRect(mx(RIVER_X),0,S-mx(RIVER_X),S);
+  map.strokeStyle='rgba(40,40,40,.75)';map.lineWidth=4;
+  for(var r=-160;r<=120;r+=40){map.beginPath();map.moveTo(mx(r),0);map.lineTo(mx(r),S);map.stroke();
+    map.beginPath();map.moveTo(0,mz(r));map.lineTo(mx(140),mz(r));map.stroke();}
+  abadas.forEach(function(a){if(!a.got){map.fillStyle='#ffe600';map.beginPath();map.arc(mx(a.x),mz(a.z),5,0,7);map.fill();}});
+  var t=chIdx<challenges.length&&challenges[chIdx].target?challenges[chIdx].target():null;
+  if(t){map.fillStyle='#ff2d95';map.beginPath();map.arc(mx(t.x),mz(t.z),7,0,7);map.fill();
+    map.strokeStyle='#fff';map.lineWidth=2;map.stroke();}
+  map.save();map.translate(mx(player.x),mz(player.z));map.rotate(-player.angle+Math.PI);
+  map.fillStyle='#d62828';map.beginPath();map.moveTo(0,-9);map.lineTo(6,7);map.lineTo(-6,7);map.closePath();map.fill();
+  map.strokeStyle='#fff';map.lineWidth=2;map.stroke();map.restore();
+  map.fillStyle='rgba(0,0,0,.55)';map.font='900 15px system-ui';map.fillText('MAPA',8,S-9);
+}
+
+var clock=new THREE.Clock(),gotCount=0;
+function animate(){
+  requestAnimationFrame(animate);
+  var dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  var gas=keys.gas||keys.arrowup||keys.w,brake=keys.brake||keys.arrowdown||keys.s;
+  var left=keys.left||keys.arrowleft||keys.a,right=keys.right||keys.arrowright||keys.d;
+  if(playing){
+    var maxF=player.boat?26:30,maxR=-10;
+    if(gas)player.speed+=22*dt; else if(brake)player.speed-=26*dt;
+    else player.speed-=player.speed*0.9*dt;
+    player.speed=Math.max(maxR,Math.min(maxF,player.speed));
+    if(Math.abs(player.speed)<0.05&&!gas&&!brake)player.speed=0;
+    var steer=(left?1:0)-(right?1:0);
+    player.angle+=steer*1.55*dt*Math.sign(player.speed||1)*Math.min(1,Math.abs(player.speed)/8+.25);
+    var nx=player.x+Math.sin(player.angle)*player.speed*dt;
+    var nz=player.z+Math.cos(player.angle)*player.speed*dt;
+    if(player.boat){nx=Math.max(RIVER_X+8,Math.min(225,nx));}
+    else{
+      nx=Math.max(-195,Math.min(RIVER_X-6,nx));
+      for(var i=0;i<colliders.length;i++){var c=colliders[i];
+        if(Math.abs(nx-c.x)<c.hw&&Math.abs(nz-c.z)<c.hd){nx=player.x;nz=player.z;player.speed*=-0.25;break;}}
+    }
+    nz=Math.max(-200,Math.min(200,nz));
+    player.x=nx;player.z=nz;
+    // abadás
+    abadas.forEach(function(a){if(!a.got&&dist(player.x,player.z,a.x,a.z)<5){
+      a.got=true;a.g.visible=false;gotCount++;
+      showMsg('👕 Abadá '+gotCount+' de 5!',2);}});
+    // desafio/tempo
+    if(chIdx<challenges.length){
+      chLeft-=dt;
+      document.getElementById('timer').textContent='⏱ '+Math.max(0,Math.ceil(chLeft))+'s';
+      if(challenges[chIdx].done())completeChallenge();
+      else if(chLeft<=0){showMsg('⏰ Tempo acabou! Tentando de novo…',3);
+        if(chIdx===1){abadas.forEach(function(a){a.got=false;a.g.visible=true;});gotCount=0;}
+        chLeft=challenges[chIdx].time;}
+    }
+  }
+  player.obj.position.set(player.x,player.boat?Math.sin(t*2)*.18:0,player.z);
+  player.obj.rotation.y=player.angle;
+  if(player.boat)player.obj.rotation.z=Math.sin(t*1.7)*.03;
+  abadas.forEach(function(a,i){if(!a.got){a.g.rotation.y=t*1.6+i;a.g.position.y=1.6+Math.sin(t*3+i)*.35;}});
+  ring.scale.setScalar(1+Math.sin(t*4)*.12);
+  river.material.opacity=.88+Math.sin(t*2)*.06;
+  var back=player.boat?24:21,up=player.boat?11:10;
+  var cx=player.x-Math.sin(player.angle)*back,cz=player.z-Math.cos(player.angle)*back;
+  camera.position.lerp(new THREE.Vector3(cx,up,cz),0.08);
+  camera.lookAt(player.x+Math.sin(player.angle)*10,2.4,player.z+Math.cos(player.angle)*10);
+  document.getElementById('speed').firstChild.textContent=Math.abs(Math.round(player.speed*3.6));
+  if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.style.display='none';}
+  drawMap();
+  renderer.render(scene,camera);
+}
+trio.position.set(player.x,0,player.z);
+camera.position.set(player.x,10,player.z-21);
+animate();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
+</body>
+</html>
