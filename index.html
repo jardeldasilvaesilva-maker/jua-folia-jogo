@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- juafolia-jogo-4 -->
+<!-- juafolia-jogo-5 -->
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Juá Folia — Mundo Aberto</title>
@@ -86,48 +86,61 @@ function collide(x,z,r){colliders.push({x:x,z:z,r:r})}
 // ===== MUNDO: rua real do Jardel no centro, cidade ao redor =====
 const grassTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#4d8a3a';g.fillRect(0,0,w,h);for(let i=0;i<5200;i++){g.fillStyle=['#5da047','#3f7a30','#6cae52','#87b95e'][i%4];g.fillRect(Math.random()*w,Math.random()*h,2,4)}});
 grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(90,90);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1100,1100),new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));
+const dirtTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#b8a888';g.fillRect(0,0,w,h);for(let i=0;i<6500;i++){g.fillStyle=['#c4b294','#a89474','#cdbb9c','#9c8a6c'][i%4];g.fillRect(Math.random()*w,Math.random()*h,3,3)}});
+dirtTex.wrapS=dirtTex.wrapT=THREE.RepeatWrapping;dirtTex.repeat.set(80,80);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1100,1100),new THREE.MeshStandardMaterial({map:dirtTex,roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-function road(x,z,w,l,rot,texRep){const t=T.asfalto.clone();t.needsUpdate=true;t.repeat.set(texRep||30,3);
-const r=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshStandardMaterial({map:t,roughness:.95}));
-r.rotation.x=-Math.PI/2;r.rotation.z=rot||0;r.position.set(x,.03,z);r.receiveShadow=true;scene.add(r);return r}
+[[-60,70,90,55],[60,70,90,55],[-60,-62,90,55],[60,-62,90,55],[-205,40,90,190],[205,-30,60,120]].forEach(r=>{
+  const gp=new THREE.Mesh(new THREE.PlaneGeometry(r[2],r[3]),new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));
+  gp.rotation.x=-Math.PI/2;gp.position.set(r[0],.02,r[1]);gp.receiveShadow=true;scene.add(gp)});
+function road(x,z,length,width,alongX){
+  const t=T.asfalto.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(Math.max(2,length/9),Math.max(1,width/9));
+  const geo=new THREE.PlaneGeometry(length,width);geo.rotateX(-Math.PI/2);
+  const r=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:t,roughness:.96}));
+  if(!alongX)r.rotation.y=Math.PI/2;
+  r.position.set(x,.04,z);r.receiveShadow=true;scene.add(r);return r}
 // rua principal do Jardel (eixo X), casas ao norte (z=-14), árvores ao sul (z=+14)
-road(0,0,340,13,Math.PI/2,40);
-road(-120,120,13,260,0,30);road(120,120,13,260,0,30);road(0,150,340,13,Math.PI/2,40);road(0,-110,340,13,Math.PI/2,40);
-road(-120,-40,13,150,0,18);road(120,-40,13,150,0,18);
-function sidewalk(x,z,w,l){const t=T.calcada.clone();t.needsUpdate=true;t.repeat.set(Math.max(2,w/6),1);
+road(0,0,340,13,true);
+road(-120,50,320,13,false);road(120,50,320,13,false);
+road(0,150,340,13,true);road(0,-110,340,13,true);
+function sidewalk(x,z,w,l){const t=T.calcada.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.max(2,w/5),1);
 const s=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshStandardMaterial({map:t,roughness:1}));
 s.rotation.x=-Math.PI/2;s.position.set(x,.06,z);s.receiveShadow=true;scene.add(s)}
 sidewalk(0,-8.6,340,4.4);sidewalk(0,8.6,340,4.4);
 const lineMat=mat(0xf5d90a,.7);
 for(let x=-165;x<170;x+=9)box(4.4,.04,.32,lineMat,x,.07,0).castShadow=false;
 // casas reais dele (fachada fotográfica virada para a rua, texto legível, sem espelho)
-function house(texture,x,w,h,depth,roofColor){
+function house(texture,x,w,h,depth,roofColor,aspect,wallTint){
   const g=new THREE.Group();g.position.set(x,0,-14-depth/2);scene.add(g);
-  const side=mat(0xd8cfc0,.95);
-  const front=new THREE.MeshStandardMaterial({map:texture,roughness:.9});
-  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,depth),[side,side,mat(0xb8a888,.95),side,front,side]);
+  const wt=T.muro.clone();wt.needsUpdate=true;wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.repeat.set(2,1);
+  const wall=new THREE.MeshStandardMaterial({map:wt,color:wallTint||0xd8cfc0,roughness:.95});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,depth),[wall,wall,mat(0x9a8a72,.95),wall,wall,wall]);
   body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
-  const roof=box(w+.8,.35,depth+1.2,mat(roofColor||0xa8502e,.9),0,h+.15,0,g);roof.rotation.x=.06;
-  box(w*.34,2.6,.18,mat(0x2b2f36,.55,.5),-w*.22,1.3,depth/2+.1,g); // portao de grade
-  for(let i=0;i<7;i++)box(.07,2.5,.07,mat(0x9aa0a3,.4,.6),-w*.22-w*.15+i*w*.05,1.3,depth/2+.22,g);
-  box(1.15,.8,.5,mat(0xe8e8e8,.6),w*.3,h*.62,depth/2+.28,g); // ar-condicionado
-  box(w*.9,.16,1.5,mat(0x8a6844,.9),0,3.35,depth/2+.7,g); // marquise
-  const tile=box(w+1,.22,depth+1.6,mat(0xb45a32,.95),0,h+.42,0,g);tile.rotation.x=.1;
-  collide(x,-14-depth/2,Math.max(w,depth)*.62);return g}
-house(T.ojua,-46,17,7.5,10,0x8a3b22);
-house(T.pais,-27,16,8.5,10,0xa8502e);
-house(T.sobrado,-8,17,11,11,0x9a4a2a);       // sobrado cinza do Jardel
-house(T.rosa,11,15,7,10,0xa8502e);
-house(T.brancoazul,29,16,9,10,0x8a6a4a);
-house(T.muro,46,16,5.5,9,0xa8502e);
-house(T.rosa,64,15,7,10);house(T.pais,82,16,8.5,10);house(T.muro,-64,16,5.5,9);house(T.brancoazul,-82,16,9,10);
+  const fw=Math.min(w-.5,h*(aspect||1.2)),fh=fw/(aspect||1.2);
+  const facade=new THREE.Mesh(new THREE.PlaneGeometry(fw,fh),
+    new THREE.MeshStandardMaterial({map:texture,roughness:.92}));
+  facade.position.set(0,fh/2,depth/2+.06);facade.receiveShadow=true;g.add(facade);
+  box(w+.5,.42,depth+.5,wall,0,h+.2,0,g);
+  const roof=box(w+.9,.3,depth+1.3,mat(roofColor||0xa8502e,.92),0,h+.55,0,g);roof.rotation.x=.045;
+  for(let i=0;i<Math.floor(w/1.1);i++)box(.09,.1,depth+1.1,mat(0x8a4526,.95),-w/2+.6+i*1.1,h+.72,0,g).castShadow=false;
+  collide(x,-14-depth/2,Math.max(w,depth)*.6);return g}
+house(T.ojua,-46,17,7.2,10,0x8a3b22,1.35,0xe8c9c4);
+house(T.pais,-27,16,8.6,10,0xa8502e,0.879,0xdfe4e6);
+house(T.sobrado,-8,16,11,11,0x9a4a2a,0.644,0xe3e6e4);
+house(T.rosa,11,16,6.4,10,0xa8502e,2.309,0xf0d4c8);
+house(T.brancoazul,29,16,8.2,10,0x8a6a4a,1.241,0xe8e2d4);
+house(T.muro,46,16,5.2,9,0xa8502e,1.914,0xd8cfc0);
+house(T.rosa,64,15,6.4,10,0xa8502e,2.309,0xf0d4c8);
+house(T.pais,82,16,8.6,10,0xa8502e,0.879,0xdfe4e6);
+house(T.muro,-64,16,5.2,9,0xa8502e,1.914,0xd8cfc0);
+house(T.brancoazul,-82,16,8.2,10,0x8a6a4a,1.241,0xe8e2d4);
 // muro comprido atras das arvores (outro lado da rua, sem canteiro no meio)
 (function(){const t=T.muro.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(14,1);
 const wall=new THREE.Mesh(new THREE.BoxGeometry(210,3.4,.6),[mat(0xcbbfa8,.95),mat(0xcbbfa8,.95),mat(0xb8a888,.95),mat(0xb8a888,.95),new THREE.MeshStandardMaterial({map:t,roughness:.95}),mat(0xcbbfa8,.95)]);
 wall.position.set(0,1.7,21.5);wall.castShadow=true;wall.receiveShadow=true;scene.add(wall)})();
 const portaSign=sign('PORTA DO JUÁ','#14532d','#ffd23f',11,2.75,'Bloco Juá Folia');
-portaSign.position.set(-8,12.6,-13.8);scene.add(portaSign);
+portaSign.position.set(-8,12.9,-13.8);scene.add(portaSign);
 // árvores grandes do lado sul, copa com textura real de folha
 const copaMat=new THREE.MeshStandardMaterial({map:T.copa,roughness:1});
 const troncoMat=new THREE.MeshStandardMaterial({map:T.tronco,roughness:1});
@@ -223,27 +236,52 @@ function person(shirt,pants,skin,hair){
   const torso=box(.5,.62,.3,shm,0,.48,0,hips);
   box(.52,.16,.32,mat(0xffffff,.85),0,.34,0,hips); // faixa do abadá
   const head=new THREE.Group();head.position.y=1.02;hips.add(head);
-  const skull=new THREE.Mesh(new THREE.SphereGeometry(.21,18,14),sm);skull.scale.set(.92,1.12,.98);skull.position.y=.14;skull.castShadow=true;head.add(skull);
-  const hairM=new THREE.Mesh(new THREE.SphereGeometry(.225,18,12,0,Math.PI*2,0,Math.PI*.55),hm);
-  hairM.scale.set(.95,1.05,1);hairM.position.set(0,.19,-.015);hairM.castShadow=true;head.add(hairM);
+  const skull=new THREE.Mesh(new THREE.SphereGeometry(.21,20,16),sm);skull.scale.set(.92,1.12,.98);skull.position.y=.14;skull.castShadow=true;head.add(skull);
+  const hairM=new THREE.Mesh(new THREE.SphereGeometry(.228,20,14,0,Math.PI*2,0,Math.PI*.58),hm);
+  hairM.scale.set(.96,1.06,1.02);hairM.position.set(0,.2,-.02);hairM.castShadow=true;head.add(hairM);
+  box(.3,.34,.1,hm,0,.05,-.17,head); // cabelo atras
+  const eyeM=mat(0x14100c,.35);
+  [-.075,.075].forEach(ex=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),eyeM);
+    e.position.set(ex,.17,.19);head.add(e);
+    box(.07,.018,.02,hm,ex,.225,.195,head)}); // sobrancelhas
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(.032,.09,8),sm);
+  nose.rotation.x=Math.PI/2;nose.position.set(0,.11,.21);head.add(nose);
+  box(.09,.02,.02,mat(0x7a3b2e,.6),0,.015,.19,head); // boca
+  [-.2,.2].forEach(ex=>{const ear=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),sm);
+    ear.position.set(ex,.13,0);head.add(ear)});
   cyl(.07,.08,.16,sm,0,-.04,0,head,10);
-  function limb(x,y,len,r,mt){const p=new THREE.Group();p.position.set(x,y,0);hips.add(p);
-    const m=cyl(r*.82,r,len,mt,0,-len/2,0,p,10);return p}
-  const armL=limb(-.33,.72,.62,.085,shm),armR=limb(.33,.72,.62,.085,shm);
-  const handL=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),sm);handL.position.y=-.66;armL.add(handL);
-  const handR=handL.clone();armR.add(handR);
-  const legL=limb(-.14,-.06,.92,.115,pm),legR=limb(.14,-.06,.92,.115,pm);
-  box(.15,.09,.3,mat(0x222222,.7),0,-.94,.05,legL);box(.15,.09,.3,mat(0x222222,.7),0,-.94,.05,legR);
+  function arm(x){
+    const p=new THREE.Group();p.position.set(x,.72,0);hips.add(p);
+    cyl(.095,.085,.34,shm,0,-.17,0,p,10);              // manga/braco
+    const elbow=new THREE.Group();elbow.position.y=-.34;p.add(elbow);
+    cyl(.07,.06,.3,sm,0,-.15,0,elbow,10);              // antebraco pele
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),sm);
+    hand.scale.set(.85,1.15,.9);hand.position.y=-.34;elbow.add(hand);
+    p.userData.elbow=elbow;return p}
+  function leg(x){
+    const p=new THREE.Group();p.position.set(x,-.06,0);hips.add(p);
+    cyl(.125,.105,.5,pm,0,-.25,0,p,10);                // coxa calca
+    const knee=new THREE.Group();knee.position.y=-.5;p.add(knee);
+    cyl(.09,.075,.42,pm,0,-.21,0,knee,10);             // canela
+    box(.15,.09,.31,mat(0xf2f2f2,.65),0,-.45,.06,knee); // tenis
+    box(.15,.045,.31,mat(0xdc2626,.65),0,-.5,.06,knee);
+    p.userData.knee=knee;return p}
+  const armL=arm(-.33),armR=arm(.33),legL=leg(-.14),legR=leg(.14);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true});
   return {g:g,hips:hips,head:head,armL:armL,armR:armR,legL:legL,legR:legR,phase:Math.random()*7}}
 function animatePerson(p,speed,dt,air){
   p.phase+=dt*(2+speed*1.55);const s=Math.sin(p.phase),amp=air?.25:Math.min(.85,speed*.13);
   p.legL.rotation.x=s*amp;p.legR.rotation.x=-s*amp;
   p.armL.rotation.x=air?-2.6:-s*amp*.9;p.armR.rotation.x=air?-2.6:s*amp*.9;
+  const bend=air?-.25:-(.35+Math.min(.75,speed*.09));
+  if(p.armL.userData.elbow){p.armL.userData.elbow.rotation.x=bend+Math.max(0,s)*.3;
+    p.armR.userData.elbow.rotation.x=bend+Math.max(0,-s)*.3}
+  if(p.legL.userData.knee){p.legL.userData.knee.rotation.x=air?.5:Math.max(0,-s)*amp*1.15;
+    p.legR.userData.knee.rotation.x=air?.5:Math.max(0,s)*amp*1.15}
   p.hips.position.y=.98+(air?0:Math.abs(Math.cos(p.phase))*.055*Math.min(1,speed*.25));
   p.hips.rotation.z=air?0:s*.045}
 const player=person(0x16a34a,0x1e3a5f,0xa9713f,0x140f0a);
-player.g.position.set(-8,0,4);scene.add(player.g);
+player.g.position.set(-34,0,2);scene.add(player.g);
 // foliões embaixo das árvores e na rua
 const crowd=[];
 const shirtCols=[0xdc2626,0xfacc15,0x16a34a,0x2563eb,0xec4899,0xf97316,0xffffff,0x7c3aed];
@@ -419,22 +457,43 @@ addVehicle('navio','Navio Juá do Mar',boatBody(0x274b73,'navio'),130,330,0,{max
 // ===== CONTROLES: cruzinha, correr, pular, entrar, subir/descer =====
 const keys={up:false,down:false,left:false,right:false,run:false,vup:false,vdown:false};
 let jumpQueued=false;
-function bind(id,key){const el=$(id);
-  const on=e=>{e.preventDefault();keys[key]=true;el.classList.add('on')};
-  const off=e=>{e.preventDefault();keys[key]=false;el.classList.remove('on')};
-  el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
-  el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off)}
+function ensureStarted(){if(!started){started=true;$('start').style.display='none'}}
+function press(el,down,up){
+  const on=e=>{e.preventDefault();ensureStarted();
+    try{if(e.pointerId!==undefined&&el.setPointerCapture)el.setPointerCapture(e.pointerId)}catch(_){}
+    down();el.classList.add('on')};
+  const off=e=>{if(e)e.preventDefault();up();el.classList.remove('on')};
+  el.addEventListener('pointerdown',on);
+  el.addEventListener('pointerup',off);
+  el.addEventListener('pointercancel',off);
+  el.addEventListener('pointerleave',off);
+  el.addEventListener('touchstart',on,{passive:false});
+  el.addEventListener('touchend',off,{passive:false});
+  el.addEventListener('touchcancel',off,{passive:false});
+  el.addEventListener('mousedown',on);
+  el.addEventListener('mouseup',off);
+  el.addEventListener('mouseleave',off);
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+function bind(id,key){press($(id),()=>keys[key]=true,()=>keys[key]=false)}
 bind('up','up');bind('down','down');bind('left','left');bind('right','right');
 bind('run','run');bind('vup','vup');bind('vdown','vdown');
-$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true;$('jump').classList.add('on')});
-$('jump').addEventListener('pointerup',()=>$('jump').classList.remove('on'));
-const keyMap={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'run',ShiftRight:'run',KeyR:'vup',KeyF:'vdown'};
-addEventListener('keydown',e=>{if(keyMap[e.code])keys[keyMap[e.code]]=true;
-  if(e.code==='Space'){jumpQueued=true;e.preventDefault()}if(e.code==='KeyE')toggleVehicle()});
-addEventListener('keyup',e=>{if(keyMap[e.code])keys[keyMap[e.code]]=false});
+press($('jump'),()=>{jumpQueued=true},()=>{});
+const keyMap={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',
+  ArrowRight:'right',KeyD:'right',ShiftLeft:'run',ShiftRight:'run',KeyR:'vup',KeyF:'vdown'};
+const keyNameMap={w:'up',s:'down',a:'left',d:'right',r:'vup',f:'vdown',
+  arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right',shift:'run'};
+function keyOf(e){return keyMap[e.code]||keyNameMap[(e.key||'').toLowerCase()]}
+addEventListener('keydown',e=>{const k=keyOf(e);
+  if(k){keys[k]=true;ensureStarted();e.preventDefault()}
+  if(e.code==='Space'||e.key===' '){jumpQueued=true;ensureStarted();e.preventDefault()}
+  if(e.code==='KeyE'||(e.key||'').toLowerCase()==='e')toggleVehicle()});
+addEventListener('keyup',e=>{const k=keyOf(e);if(k){keys[k]=false;e.preventDefault()}});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const k in keys)keys[k]=false});
 // ===== ESTADO DO JOGADOR =====
 let mode='foot'; // foot | vehicle | fall
-let current=null,heading=Math.PI,vy=0,onGround=true,parachute=false,started=false;
+let current=null,heading=Math.PI/2,vy=0,onGround=true,parachute=false,started=false;
 const P=player.g.position;
 // paraquedas
 const chute=new THREE.Group();chute.visible=false;scene.add(chute);
@@ -502,7 +561,7 @@ function toggleVehicle(){
   $('vert').style.display=v.fly?'flex':'none';
   toast('🚗 '+v.name+' — cruzinha dirige'+(v.fly?', SUBIR/DESCER voa':''));
 }
-$('enter').addEventListener('pointerdown',e=>{e.preventDefault();toggleVehicle()});
+press($('enter'),()=>toggleVehicle(),()=>{});
 function groundY(x,z){
   if(z>254)return .15;                 // rio
   for(const t of tallTops){const dx=x-t.x,dz=z-t.z;if(dx*dx+dz*dz<150)return t.y}
@@ -512,7 +571,7 @@ function pushColliders(pos,r){
     if(d2<rr*rr&&d2>.001){const d=Math.sqrt(d2);pos.x=c.x+dx/d*rr;pos.z=c.z+dz/d*rr}}}
 // ===== LOOP =====
 const clock=new THREE.Clock();let mapTick=0;
-const camPos=new THREE.Vector3(-8,7,26);
+const camPos=new THREE.Vector3(-46,6,2);
 function update(dt,t){
   const fwd=(keys.up?1:0)-(keys.down?1:0),side=(keys.right?1:0)-(keys.left?1:0);
   let speedShown=0,target=P,targetHeading=heading;
@@ -641,9 +700,15 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
     waterTex.offset.x+=dt*.012}
   renderer.render(scene,camera)}
 setMission();loop();
-$('play').addEventListener('click',()=>{$('start').style.display='none';started=true;
+window.__jua={get started(){return started},get mode(){return mode},
+  get pos(){return {x:P.x,y:P.y,z:P.z}},get heading(){return heading},
+  keys:keys,start:startGame,
+  press:(k,v)=>{keys[k]=!!v},jump:()=>{jumpQueued=true}};
+function startGame(){if(started)return;$('start').style.display='none';started=true;
   camPos.set(P.x-Math.sin(heading)*10.5,6,P.z-Math.cos(heading)*10.5);
-  toast('🟢🔴🟡 Bem-vindo à rua do Juá!')});
+  toast('🟢🔴🟡 Bem-vindo à rua do Juá!')}
+$('play').addEventListener('pointerdown',e=>{e.preventDefault();startGame()});
+$('play').addEventListener('click',startGame);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 </script>
